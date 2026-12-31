@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إدارة المستخدمين · بتاع معالجات</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="icon" href="me.jpg">
+<style>
+@font-face{font-family:Changa;src:url(changa.ttf);font-weight:200 800;font-display:swap}@font-face{font-family:Lalezar;src:url(lalezar.ttf);font-display:swap}
+:root{--bg:#050b14;--pn:#0a1c30;--ln:#1f4268;--ink:#e2eeff;--dim:#a3bad6;--ac:#18c8ff;--red:#ff5a60;--ok:#3dff8b;--bad:#ff8090;--warn:#ffd23f}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:17px/1.6 Changa,Tahoma,sans-serif}
+header{border-bottom:1px solid var(--ln);background:#071a2e}.w{max-width:1040px;margin:auto;padding:12px 18px}header .w{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header img{width:44px;height:44px;border-radius:50%}h1{font:400 30px/1.1 Lalezar,Changa,sans-serif;color:var(--red);margin:0;flex:1}
+button,input{font:inherit;color:inherit;border-radius:8px;min-height:44px;border:1px solid var(--ln);background:#0b2238;padding:4px 16px}button{cursor:pointer}button:hover:not(:disabled){background:#113354}button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.p{background:var(--ac);border-color:var(--ac);color:#00131d;font-weight:700}.p:hover:not(:disabled){background:#6fdcff}.no{border-color:#a33b49;color:var(--bad)}.t{background:none;border:0;color:var(--ac);padding:4px 0}
+#in{max-width:420px;padding-top:36px}#in label{display:block;margin-top:12px;color:var(--dim)}#in input{width:100%}#in .p{width:100%;margin-top:18px}
+#m{min-height:28px;margin:8px 0}.bad{color:var(--bad)}.ok{color:var(--ok)}.dim{color:var(--dim);font-size:15px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);overflow-x:auto}.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--dim);white-space:nowrap}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+#q{width:100%;margin:14px 0 4px}article{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ln)}article b{font-size:20px;display:block;overflow-wrap:anywhere}article bdi{overflow-wrap:anywhere}article .ops{display:flex;gap:8px;flex-wrap:wrap}.warn{color:var(--warn);font-size:15px}
+@media(max-width:700px){h1{font-size:23px}header .w{gap:8px;padding:10px 12px}header img{width:36px;height:36px}header button{padding:4px 10px;font-size:15px}.tabs button{padding:4px 9px;font-size:15px}article{grid-template-columns:minmax(0,1fr)}article .ops button{flex:1}}
+</style></head><body>
+<header><div class="w"><img src="me.jpg" alt=""><h1>إدارة المستخدمين</h1><button id="rf" hidden>حدّث القايمة</button><button id="lo" hidden>خروج</button></div></header>
+<main class="w"><form id="in"><p>الصفحة دي لصاحب البرنامج بس.</p><label for="e">الإيميل</label><input id="e" type="email" dir="ltr" autocomplete="username" required><label for="p">الباسورد</label><input id="p" type="password" dir="ltr" autocomplete="current-password" required><button class="p">دخول</button><button type="button" class="t" id="fg">نسيت الباسورد؟</button></form>
+<p id="m" aria-live="polite"></p><button id="vf" hidden>ابعت رسالة تأكيد الإيميل</button>
+<section id="ls" hidden><div class="tabs" role="tablist"><button role="tab" data-t="pending"></button><button role="tab" data-t="ok"></button><button role="tab" data-t="no"></button></div><input id="q" type="search" placeholder="دور بالاسم أو الإيميل" aria-label="بحث"><div id="l"></div></section></main>
+<script>{
+const K='AIzaSyAShO237yql7mDai0YAlE-NfhJuQ25HkhY',ID='https://identitytoolkit.googleapis.com/v1/accounts:',DB='https://firestore.googleapis.com/v1/projects/mrcpureball/databases/(default)/documents/users';
+const $=i=>document.getElementById(i),N={pending:'طلبات جديدة',ok:'مصرّح لهم',no:'موقوفين'};let tok='',ref='',all=[],tab='pending',busy=false;
+const keep=v=>{try{v?sessionStorage.setItem('r',v):sessionStorage.removeItem('r')}catch{}};try{ref=sessionStorage.getItem('r')||''}catch{}
+const say=(t,c='')=>{$('m').textContent=t;$('m').className=c};
+const err=m=>/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)?'الإيميل أو الباسورد غلط':/TOO_MANY/.test(m)?'محاولات كتير. استنى شوية':/INVALID_EMAIL/.test(m)?'اكتب الإيميل صح':'السيرفر رد بخطأ: '+m;
+async function req(u,o={}){let r;try{r=await fetch(u,o)}catch{throw Error('مفيش اتصال. اتأكد من النت')}const j=await r.json().catch(()=>({}));if(!r.ok){const e=Error(err(j.error?.message||String(r.status)));e.code=r.status;throw e}return j}
+const post=(m,b)=>req(ID+m+'?key='+K,{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Locale':'ar'},body:JSON.stringify(b)});
+async function renew(){const j=await req('https://securetoken.googleapis.com/v1/token?key='+K,{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:ref})});tok=j.id_token;ref=j.refresh_token;keep(ref)}
+async function db(p,o={},again=true){try{return await req(DB+p,{...o,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}})}catch(e){if(e.code===401&&again){await renew();return db(p,o,false)}throw e}}
+const when=t=>t?new Date(t).toLocaleString('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'لسه';
+function out(){tok=ref='';all=[];keep('');$('l').textContent='';$('ls').hidden=$('rf').hidden=$('lo').hidden=$('vf').hidden=true;$('in').hidden=false}
+async function load(){try{const a=[];let n='';do{const j=await db('?pageSize=300'+(n?'&pageToken='+encodeURIComponent(n):''));for(const d of j.documents||[]){const f=d.fields||{},s=k=>f[k]?.stringValue||'';a.push({id:d.name.split('/').pop(),name:s('name'),email:s('email'),status:N[s('status')]?s('status'):'no',pc:s('pc'),ver:s('ver'),last:f.last?.timestampValue,created:f.created?.timestampValue,v:!!f.verified?.booleanValue})}n=j.nextPageToken||''}while(n);
+ all=a.sort((x,y)=>String(y.last).localeCompare(String(x.last)));$('in').hidden=true;$('ls').hidden=$('rf').hidden=$('lo').hidden=false;$('vf').hidden=true;draw();return true
+}catch(e){if(e.code===403){$('in').hidden=true;$('vf').hidden=$('lo').hidden=false;$('ls').hidden=true;say('الحساب ده مالوش صلاحية إدارة. لو ده إيميل صاحب البرنامج، أكّد الإيميل من الرسالة اللي وصلتك، وبعدها اخرج وادخل تاني.','bad')}else{if(e.code===400)out();say(e.message,'bad')}}}
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+function draw(){for(const b of document.querySelectorAll('[data-t]')){const t=b.dataset.t;b.textContent=`${N[t]} (${all.filter(u=>u.status===t).length})`;b.setAttribute('aria-selected',t===tab)}
+ const n=all.filter(u=>u.status==='pending').length;document.title=(n?`(${n}) `:'')+'إدارة المستخدمين · بتاع معالجات';
+ const q=$('q').value.trim().toLowerCase(),a=all.filter(u=>u.status===tab&&(u.name+' '+u.email).toLowerCase().includes(q));$('l').textContent='';
+ if(!a.length)$('l').append(el('p',q?'مفيش نتيجة بالبحث ده.':tab==='pending'?'مفيش طلبات جديدة.':'القايمة فاضية.','dim'));
+ for(const u of a){const r=el('article'),i=el('div'),d=el('div','','dim'),o=el('div','','ops');i.append(el('b',u.name||'من غير اسم'),el('bdi',u.email,'dim'));if(!u.v)i.append(el('div','الإيميل لسه ما اتأكدش','warn'));
+  const pc=el('div','الجهاز: ');pc.append(el('bdi',u.pc||'مش معروف'),' · نسخة '+(u.ver||'؟'));d.append(el('div','آخر دخول: '+when(u.last)),el('div','سجّل: '+when(u.created)),pc);
+  if(u.status!=='ok'){const b=el('button',u.status==='no'?'رجّع التصريح':'موافقة','p');b.onclick=()=>set(u,'ok');o.append(b)}
+  if(u.status!=='no'){const b=el('button',u.status==='ok'?'وقّف':'رفض','no');b.onclick=()=>set(u,'no');o.append(b)}
+  r.append(i,d,o);$('l').append(r)}}
+async function set(u,s){if(busy)return;busy=true;for(const b of $('l').querySelectorAll('button'))b.disabled=true;say('لحظة...');
+ try{await db('/'+encodeURIComponent(u.id)+'?updateMask.fieldPaths=status&currentDocument.exists=true',{method:'PATCH',body:JSON.stringify({fields:{status:{stringValue:s}}})});u.status=s;say(s==='ok'?`${u.name} بقى معاه تصريح.`:`${u.name} اتوقف. البرنامج هيقفل عنده خلال ربع ساعة لو النت شغال.`,'ok')}catch(e){say(e.message,'bad')}busy=false;draw()}
+$('in').onsubmit=async e=>{e.preventDefault();say('لحظة...');try{const j=await post('signInWithPassword',{email:$('e').value.trim(),password:$('p').value,returnSecureToken:true});$('p').value='';tok=j.idToken;ref=j.refreshToken;keep(ref);say('');await load()}catch(x){say(x.message,'bad')}};
+$('fg').onclick=async()=>{try{await post('sendOobCode',{requestType:'PASSWORD_RESET',email:$('e').value.trim()});say('لو الإيميل ده له حساب، هيوصله رابط لتغيير الباسورد.','ok')}catch(x){say(x.message,'bad')}};
+$('vf').onclick=async()=>{try{await post('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:tok});say('الرسالة اتبعتت. افتحها ودوس الرابط، وبعدها اخرج وادخل تاني. بص في Spam كمان.','ok')}catch(x){say(x.message,'bad')}};
+$('lo').onclick=()=>{out();say('')};$('rf').onclick=async()=>{if(await load())say('القايمة اتحدّثت.','ok')};$('q').oninput=draw;for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{tab=b.dataset.t;draw()};
+setInterval(()=>{if(!$('ls').hidden&&!busy&&!document.hidden)load()},60000);
+if(ref)renew().then(load).catch(()=>out());
+}</script></body></html>
