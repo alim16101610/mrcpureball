@@ -1,13 +1,20 @@
 {
- "version": 27,
+ "version": 53,
  "date": "2026-12-31",
  "notes": [
   "تحديث إصدار البرنامج"
  ],
  "file": "MrCPUReball.exe",
- "size": 14285824,
- "sha256": "0ee4910394e161b2f3ab7b82db2d0566b669c6766d6943088bda4cd760694668",
+ "size": 15113728,
+ "sha256": "4a2e612aaac76f0fb4c442ac36897101df44ac97f9d49e984cb274dc5813c9ed",
  "log": [
+  {
+   "version": 27,
+   "date": "2026-12-31",
+   "notes": [
+    "تحديث إصدار البرنامج"
+   ]
+  },
   {
    "version": 26,
    "date": "2026-12-31",
